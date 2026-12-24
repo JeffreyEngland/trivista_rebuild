@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Avenir Next", "Segoe UI", sans-serif;
+  --font-fm: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --color-ink: #10203a;
+  --color-panel: #173056;
+  --color-gold: #f5c542;
+  --color-coral: #ff6b4a;
+  --color-mint: #3dd6c3;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background: #ffffff;
+  color: #111111;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  button,
+  input,
+  select {
+    font: inherit;
+  }
+}
+
+.fm-home,
+.fm-screen {
+  font-family: var(--font-fm);
+}
+
+.fm-home button,
+.fm-home input,
+.fm-screen button,
+.fm-screen input {
+  font-family: inherit;
+}
