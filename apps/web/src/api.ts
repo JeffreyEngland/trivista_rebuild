@@ -1,0 +1,86 @@
+export type Employee = {
+  id: string;
+  fmEmployeeId: string;
+  name: string;
+  role: string;
+  privilegeLevel: string;
+};
+
+export type Device = {
+  id: string;
+  name: string;
+  location: string;
+  rides_id: string | null;
+  embed_ip: string;
+  scan_type: "camera" | "linea" | "pro";
+  camera_location: "front" | "back";
+  admission_timeout_sec: number;
+  mode: "Rides" | "Arcade";
+};
+
+const TOKEN_KEY = "neb.session";
+const DEVICE_KEY = "neb.deviceId";
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string | null) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+export function getStoredDeviceId(): string | null {
+  return localStorage.getItem(DEVICE_KEY);
+}
+
+export function setStoredDeviceId(id: string | null) {
+  if (id) localStorage.setItem(DEVICE_KEY, id);
+  else localStorage.removeItem(DEVICE_KEY);
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type", "application/json");
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(path, { ...init, headers });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body.error || `Request failed (${response.status})`);
+  }
+  return body as T;
+}
+
+export const api = {
+  health: () => request<{ ok: boolean; filemakerMock: boolean; embedMock: boolean }>("/api/health"),
+  devices: () => request<{ devices: Device[] }>("/api/devices"),
+  login: (pin: string, deviceId: string | null) =>
+    request<{ token: string; employee: Employee }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ pin, deviceId }),
+    }),
+  me: () => request<{ employee: Employee }>("/api/auth/me"),
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  rides: (type?: string) => request<{ rides: Array<Record<string, unknown>> }>(`/api/rides${type ? `?type=${type}` : ""}`),
+  rules: (id: string) => request<{ rules: Array<{ id: string; rule_text: string }> }>(`/api/rides/${id}/rules`),
+  shifts: (date?: string) =>
+    request<{ date: string; shifts: Array<Record<string, string | null>> }>(`/api/shifts${date ? `?date=${date}` : ""}`),
+  card: (marking: string, deviceId: string | null) =>
+    request<Record<string, unknown>>(
+      `/api/cards/${encodeURIComponent(marking)}${deviceId ? `?deviceId=${deviceId}` : ""}`,
+    ),
+  history: (marking: string, pageRecords: number, deviceId: string | null) =>
+    request<Record<string, unknown>>(
+      `/api/cards/${encodeURIComponent(marking)}/history?pageRecords=${pageRecords}${deviceId ? `&deviceId=${deviceId}` : ""}`,
+    ),
+  updateDevice: (id: string, patch: Partial<Device>) =>
+    request<{ device: Device }>(`/api/devices/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  syncStatus: () => request<{ filemakerMock: boolean; embedMock: boolean; jobs: Array<Record<string, unknown>> }>("/api/sync/status"),
+  sync: (job: "employees" | "shifts" | "rides" | "ride-rules" | "all") =>
+    request<Record<string, unknown>>(`/api/sync/${job}`, { method: "POST", body: JSON.stringify({}) }),
+};
+
+export function isManager(employee: Employee | null): boolean {
+  return employee?.privilegeLevel === "Level_1" || employee?.privilegeLevel === "Level_2";
+}

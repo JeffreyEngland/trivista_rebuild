@@ -1,0 +1,9 @@
+{
+  "name": "NEB's Fun World Attractions",
+  "short_name": "NEB Attractions",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#10203a",
+  "theme_color": "#10203a"
+}
