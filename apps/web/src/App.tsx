@@ -3,10 +3,11 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { AdminPage } from "./pages/AdminPage";
 import { AdmissionPage } from "./pages/AdmissionPage";
+import { ArcadeRefundPage } from "./pages/ArcadeRefundPage";
 import { CardInfoPage } from "./pages/CardInfoPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
-import { PhaseLaterPage } from "./pages/PhaseLaterPage";
+import { MergePage } from "./pages/MergePage";
 import { RulesPage } from "./pages/RulesPage";
 import { ShiftsPage } from "./pages/ShiftsPage";
 
@@ -43,10 +44,18 @@ export default function App() {
           }
         />
         <Route
-          path="/later/:action"
+          path="/merge"
           element={
             <Guard>
-              <PhaseLaterPage />
+              <MergePage />
+            </Guard>
+          }
+        />
+        <Route
+          path="/arcade-refund"
+          element={
+            <Guard>
+              <ArcadeRefundPage />
             </Guard>
           }
         />

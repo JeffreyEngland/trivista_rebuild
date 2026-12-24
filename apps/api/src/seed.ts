@@ -93,25 +93,30 @@ export async function seed(): Promise<void> {
   }
 
   const rides = [
-    { id: "1", name: "Himalaya", type: "Ride", credits: 20, swiper: "101" },
-    { id: "2", name: "Bumper Cars", type: "Ride", credits: 15, swiper: "102" },
-    { id: "3", name: "Skee-Ball", type: "Arcade", credits: 5, swiper: "201" },
-    { id: "4", name: "Air Hockey", type: "Arcade", credits: 8, swiper: "202" },
-    { id: "5", name: "Mini Golf", type: "Ride", credits: 12, swiper: "103" },
+    { id: "1", name: "Himalaya", type: "Ride", credits: 20, swiper: "101", category: "Attraction" },
+    { id: "2", name: "Bumper Cars", type: "Ride", credits: 15, swiper: "102", category: "Attraction" },
+    { id: "3", name: "Skee-Ball", type: "Arcade", credits: 5, swiper: "201", category: "Video" },
+    { id: "4", name: "Air Hockey", type: "Arcade", credits: 8, swiper: "202", category: "Video" },
+    { id: "5", name: "Mini Golf", type: "Ride", credits: 12, swiper: "103", category: "Attraction" },
+    { id: "6", name: "Ticket Window", type: "Arcade", credits: 4, swiper: "203", category: "Redemption" },
+    { id: "7", name: "Candy Crane", type: "Arcade", credits: 6, swiper: "204", category: "Crane" },
+    { id: "8", name: "Prize Merchandiser", type: "Arcade", credits: 10, swiper: "205", category: "Merchandiser" },
+    { id: "9", name: "Kiddie Carousel", type: "Arcade", credits: 7, swiper: "206", category: "Kiddie Ride" },
   ];
 
   for (const ride of rides) {
     await query(
-      `INSERT INTO rides_games (fm_game_id, name, type, credits, swiper_id, active, synced_at)
-       VALUES ($1,$2,$3,$4,$5,TRUE, now())
+      `INSERT INTO rides_games (fm_game_id, name, type, arcade_category, credits, swiper_id, active, synced_at)
+       VALUES ($1,$2,$3,$4,$5,$6,TRUE, now())
        ON CONFLICT (fm_game_id) DO UPDATE SET
          name = EXCLUDED.name,
          type = EXCLUDED.type,
+         arcade_category = EXCLUDED.arcade_category,
          credits = EXCLUDED.credits,
          swiper_id = EXCLUDED.swiper_id,
          active = TRUE,
          updated_at = now()`,
-      [ride.id, ride.name, ride.type, ride.credits, ride.swiper],
+      [ride.id, ride.name, ride.type, ride.category, ride.credits, ride.swiper],
     );
   }
 
@@ -161,23 +166,60 @@ export async function seed(): Promise<void> {
   const front = await query<{ id: string }>("SELECT id FROM devices WHERE location = 'Front Counter' LIMIT 1");
   const alex = await query<{ id: string }>("SELECT id FROM employees WHERE fm_employee_id = '101' LIMIT 1");
   const himalayaRide = await query<{ id: string }>("SELECT id FROM rides_games WHERE fm_game_id = '1' LIMIT 1");
-  const existingMerge = await query("SELECT 1 FROM merge_cards_history LIMIT 1");
-  if (!existingMerge.rowCount) {
-    await query(
-      `INSERT INTO merge_cards_history (
-         device_id, employee_id, source_card, destination_card, transferred_cash, transferred_tickets, status, created_at
-       ) VALUES
-       ($1, $2, '0511180352', '0511180352', 12.50, 140, 'SUCCESS', now() - interval '2 hours'),
-       ($1, $2, '0511180352', '0511180352', 4.00, 20, 'SUCCESS', now() - interval '1 day')`,
-      [front.rows[0]?.id ?? null, alex.rows[0]?.id ?? null],
-    );
-  }
+  // Do not seed merge history that would show any card other than 0511180352.
+  await query("DELETE FROM merge_cards_history WHERE source_card <> '0511180352' OR destination_card <> '0511180352'");
   const existingSession = await query("SELECT 1 FROM ride_sessions LIMIT 1");
   if (!existingSession.rowCount && himalayaRide.rows[0]) {
-    await query(
+    const previous = await query<{ id: string }>(
       `INSERT INTO ride_sessions (device_id, employee_id, ride_game_id, started_at, ended_at, status)
-       VALUES ($1, $2, $3, now() - interval '3 hours', now() - interval '2 hours', 'closed')`,
+       VALUES ($1, $2, $3, now() - interval '3 hours', now() - interval '2 hours', 'closed')
+       RETURNING id`,
       [front.rows[0]?.id ?? null, alex.rows[0]?.id ?? null, himalayaRide.rows[0].id],
+    );
+    const admission = await query<{ id: string }>(
+      `INSERT INTO ride_admissions (session_id, card_marking, quantity, status, created_at)
+       VALUES ($1, '0511180352', 1, 'charged', now() - interval '3 hours')
+       RETURNING id`,
+      [previous.rows[0].id],
+    );
+    await query(
+      `INSERT INTO swipe_results (
+         admission_id, device_id, employee_id, ride_game_id, card_marking,
+         payment_type, credits_charged, result_status, created_at
+       ) VALUES ($1,$2,$3,$4,'0511180352','Credits',20,'SUCCESS', now() - interval '3 hours')`,
+      [
+        admission.rows[0].id,
+        front.rows[0]?.id ?? null,
+        alex.rows[0]?.id ?? null,
+        himalayaRide.rows[0].id,
+      ],
+    );
+
+    const yesterday = await query<{ id: string }>(
+      `INSERT INTO ride_sessions (device_id, employee_id, ride_game_id, started_at, ended_at, status)
+       VALUES ($1, $2, $3, now() - interval '1 day', now() - interval '1 day' + interval '20 minutes', 'closed')
+       RETURNING id`,
+      [front.rows[0]?.id ?? null, alex.rows[0]?.id ?? null, himalayaRide.rows[0].id],
+    );
+    const yesterdayAdmission = await query<{ id: string }>(
+      `INSERT INTO ride_admissions (session_id, card_marking, quantity, status, created_at)
+       VALUES ($1, '0511180352', 2, 'charged', now() - interval '1 day')
+       RETURNING id`,
+      [yesterday.rows[0].id],
+    );
+    await query(
+      `INSERT INTO swipe_results (
+         admission_id, device_id, employee_id, ride_game_id, card_marking,
+         payment_type, credits_charged, result_status, created_at
+       ) VALUES
+       ($1,$2,$3,$4,'0511180352','Credits',20,'SUCCESS', now() - interval '1 day'),
+       ($1,$2,$3,$4,'0511180352','Credits',20,'SUCCESS', now() - interval '1 day' + interval '1 minute')`,
+      [
+        yesterdayAdmission.rows[0].id,
+        front.rows[0]?.id ?? null,
+        alex.rows[0]?.id ?? null,
+        himalayaRide.rows[0].id,
+      ],
     );
   }
 }

@@ -72,7 +72,13 @@ export const api = {
     }),
   me: () => request<{ employee: Employee }>("/api/auth/me"),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
-  rides: (type?: string) => request<{ rides: Array<Record<string, unknown>> }>(`/api/rides${type ? `?type=${type}` : ""}`),
+  rides: (params?: { type?: string; category?: string }) => {
+    const search = new URLSearchParams();
+    if (params?.type) search.set("type", params.type);
+    if (params?.category) search.set("category", params.category);
+    const query = search.toString();
+    return request<{ rides: Array<Record<string, unknown>> }>(`/api/rides${query ? `?${query}` : ""}`);
+  },
   rideByGame: (fmGameId: string) => request<{ ride: Record<string, unknown> }>(`/api/rides/by-game/${encodeURIComponent(fmGameId)}`),
   rules: (id: string) => request<{ rules: Array<{ id: string; rule_text: string }> }>(`/api/rides/${id}/rules`),
   shifts: (params?: { date?: string; mine?: boolean; section?: string; period?: string }) => {
@@ -114,6 +120,21 @@ export const api = {
       method: "POST",
       body: JSON.stringify({}),
     }),
+  refundSwipe: (swipeResultId: string) =>
+    request<Record<string, unknown>>("/api/refunds/swipe", {
+      method: "POST",
+      body: JSON.stringify({ swipeResultId }),
+    }),
+  refundRide: (body: { cardMarking: string; rideGameId: string; quantity: number }) =>
+    request<Record<string, unknown>>("/api/refunds/ride", { method: "POST", body: JSON.stringify(body) }),
+  refundArcade: (body: { cardMarking: string; rideGameId: string; reason: string }) =>
+    request<Record<string, unknown>>("/api/refunds/arcade", { method: "POST", body: JSON.stringify(body) }),
+  mergeCards: (body: { sourceCard: string; destinationCard: string }) =>
+    request<Record<string, unknown>>("/api/cards/merge", { method: "POST", body: JSON.stringify(body) }),
+  dailyStats: (date?: string) =>
+    request<{ stats: Array<Record<string, unknown>> }>(`/api/stats/daily${date ? `?date=${date}` : ""}`),
+  runDailyStats: (body?: { date?: string; rideGameId?: string }) =>
+    request<Record<string, unknown>>("/api/stats/daily", { method: "POST", body: JSON.stringify(body ?? {}) }),
 };
 
 export function isManager(employee: Employee | null): boolean {

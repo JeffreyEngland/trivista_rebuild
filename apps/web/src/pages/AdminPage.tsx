@@ -72,6 +72,16 @@ export function AdminPage() {
     setForm({ ...form, rides_id: String(ride.fm_game_id) });
   }
 
+  async function runDailyStats() {
+    setStatus("Sending yesterday's ride stats…");
+    try {
+      const result = await api.runDailyStats();
+      setStatus(`Daily ride stats saved for ${String(result.date ?? "yesterday")} (mocked FileMaker push).`);
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Daily stats failed");
+    }
+  }
+
   async function runSync(job: "employees" | "shifts" | "rides" | "ride-rules" | "all") {
     setStatus(`Syncing ${job}…`);
     try {
@@ -235,6 +245,9 @@ export function AdminPage() {
               {label}
             </button>
           ))}
+          <button className="min-h-12 rounded-2xl bg-white text-base font-bold text-ink" onClick={() => void runDailyStats()}>
+            Daily ride stats
+          </button>
         </div>
         <ul className="mt-3 space-y-2 text-base">
           {jobs.map((job) => (

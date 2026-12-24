@@ -5,10 +5,14 @@ export const historyRouter = Router();
 
 historyRouter.get("/previous-sessions", async (_req, res) => {
   const result = await query(
-    `SELECT s.id, s.started_at, s.status, r.name AS ride_name, r.credits
+    `SELECT s.id, s.started_at, s.status, r.name AS ride_name, r.credits,
+            COUNT(a.id)::int AS admission_count
      FROM ride_sessions s
      LEFT JOIN rides_games r ON r.id = s.ride_game_id
+     LEFT JOIN ride_admissions a ON a.session_id = s.id
      WHERE s.started_at < now() - interval '1 hour'
+     GROUP BY s.id, r.name, r.credits
+     HAVING COUNT(a.id) > 0
      ORDER BY s.started_at DESC
      LIMIT 4`,
   );

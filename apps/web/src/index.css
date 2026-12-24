@@ -38,7 +38,9 @@ body {
 
 .fm-home button,
 .fm-home input,
+.fm-home textarea,
 .fm-screen button,
-.fm-screen input {
+.fm-screen input,
+.fm-screen textarea {
   font-family: inherit;
 }

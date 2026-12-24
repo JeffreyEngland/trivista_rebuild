@@ -8,7 +8,7 @@ import { seed } from "./seed.js";
 
 const app = createApp();
 
-describe("Phase 2 API", () => {
+describe("Phase 3 API", () => {
   beforeAll(async () => {
     process.env.FILEMAKER_MOCK = "true";
     process.env.EMBED_MOCK = "true";
@@ -28,7 +28,7 @@ describe("Phase 2 API", () => {
     const response = await request(app).get("/api/health");
     expect(response.status).toBe(200);
     expect(response.body.ok).toBe(true);
-    expect(response.body.phase).toBe(2);
+    expect(response.body.phase).toBe(3);
     expect(response.body.embedMock).toBe(true);
   });
 
@@ -52,14 +52,105 @@ describe("Phase 2 API", () => {
     expect(Array.isArray(history.body.history)).toBe(true);
   });
 
-  it("does not expose refund or merge routes", async () => {
-    const login = await request(app).post("/api/auth/login").send({ pin: "2468" });
+  it("refunds a swipe, caps ride refunds at 4, and keeps cards as mocked text", async () => {
+    const devices = await request(app).get("/api/devices");
+    const front = (devices.body.devices as Array<{ id: string; location: string }>).find(
+      (device) => device.location === "Front Counter",
+    );
+    const login = await request(app).post("/api/auth/login").send({ pin: "1234", deviceId: front?.id });
     const token = login.body.token as string;
-    const forbidden = ["/api/refunds/swipe", "/api/refunds/arcade", "/api/cards/merge"];
-    for (const path of forbidden) {
-      const response = await request(app).post(path).set("Authorization", `Bearer ${token}`).send({});
-      expect(response.status).toBe(404);
-    }
+
+    const started = await request(app).post("/api/admissions/sessions").set("Authorization", `Bearer ${token}`).send({});
+    const sessionId = started.body.session.id as string;
+    const charged = await request(app)
+      .post("/api/admissions/charge")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ sessionId, cardMarking: "0511180352", quantity: 1 });
+    expect(charged.status).toBe(200);
+    const swipeId = charged.body.admissions[0].swipes[0].id as string;
+
+    const refunded = await request(app)
+      .post("/api/refunds/swipe")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ swipeResultId: swipeId });
+    expect(refunded.status).toBe(200);
+    expect(refunded.body.mocked).toBe(true);
+    expect(refunded.body.cardMarking).toBe("0511180352");
+    expect(refunded.body.command).toBe("adjust");
+
+    const again = await request(app)
+      .post("/api/refunds/swipe")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ swipeResultId: swipeId });
+    expect(again.status).toBe(400);
+
+    const himalaya = await query<{ id: string }>("SELECT id FROM rides_games WHERE fm_game_id = '1'");
+    const tooMany = await request(app)
+      .post("/api/refunds/ride")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ cardMarking: "0511180352", rideGameId: himalaya.rows[0].id, quantity: 5 });
+    expect(tooMany.status).toBe(400);
+    expect(tooMany.body.error).toMatch(/cannot refund that many/);
+
+    const rideRefund = await request(app)
+      .post("/api/refunds/ride")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ cardMarking: "0511180352", rideGameId: himalaya.rows[0].id, quantity: 2 });
+    expect(rideRefund.status, JSON.stringify(rideRefund.body)).toBe(200);
+    expect(rideRefund.body.mocked).toBe(true);
+    expect(rideRefund.body.creditsRefunded).toBe(40);
+
+    const skee = await query<{ id: string }>("SELECT id FROM rides_games WHERE fm_game_id = '3'");
+    const arcade = await request(app)
+      .post("/api/refunds/arcade")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        cardMarking: "0511180352",
+        rideGameId: skee.rows[0].id,
+        reason: "game credit error",
+      });
+    expect(arcade.status).toBe(200);
+    expect(arcade.body.mocked).toBe(true);
+    expect(arcade.body.cardMarking).toBe("0511180352");
+
+    const numeric = await request(app)
+      .post("/api/refunds/arcade")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ cardMarking: 511180352, rideGameId: skee.rows[0].id, reason: "game credit error" });
+    expect(numeric.status).toBe(400);
+
+    const sameCardMerge = await request(app)
+      .post("/api/cards/merge")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ sourceCard: "0511180352", destinationCard: "0511180352" });
+    expect(sameCardMerge.status).toBe(400);
+    expect(sameCardMerge.body.error).toMatch(/must be different/);
+
+    const storedCards = await query<{ card_marking: string }>(
+      `SELECT card_marking FROM swipe_results
+       UNION
+       SELECT card_marking FROM ride_admissions
+       UNION
+       SELECT card_marking FROM refunds
+       UNION
+       SELECT source_card FROM merge_cards_history
+       UNION
+       SELECT destination_card FROM merge_cards_history`,
+    );
+    expect(storedCards.rows.every((row) => row.card_marking === "0511180352")).toBe(true);
+
+    const manager = await request(app).post("/api/auth/login").send({ pin: "2468", deviceId: front?.id });
+    const stats = await request(app)
+      .post("/api/stats/daily")
+      .set("Authorization", `Bearer ${manager.body.token}`)
+      .send({});
+    expect(stats.status).toBe(200);
+    expect(stats.body.mocked).toBe(true);
+
+    await request(app)
+      .post(`/api/admissions/sessions/${sessionId}/exit`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({});
   });
 
   it("charges a mocked admission and keeps the card marking as text", async () => {
@@ -158,7 +249,11 @@ describe("Phase 2 API", () => {
     const merges = await request(app).get("/api/history/merges");
     expect(merges.status).toBe(200);
     expect(Array.isArray(merges.body.merges)).toBe(true);
-    expect(merges.body.merges[0]?.source_card).toBeTruthy();
+    expect(
+      (merges.body.merges as Array<{ source_card?: string; destination_card?: string }>).every(
+        (row) => row.source_card === "0511180352" && row.destination_card === "0511180352",
+      ),
+    ).toBe(true);
 
     const sessions = await request(app).get("/api/history/previous-sessions");
     expect(sessions.status).toBe(200);

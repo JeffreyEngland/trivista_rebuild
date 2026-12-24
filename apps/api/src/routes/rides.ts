@@ -5,19 +5,22 @@ export const ridesRouter = Router();
 
 ridesRouter.get("/", async (req, res) => {
   const type = typeof req.query.type === "string" ? req.query.type : null;
+  const category = typeof req.query.category === "string" ? req.query.category : null;
   const result = await query(
-    `SELECT id, fm_game_id, name, type, credits, swiper_id, active, synced_at
+    `SELECT id, fm_game_id, name, type, arcade_category, credits, swiper_id, active, synced_at
      FROM rides_games
-     WHERE active = TRUE AND ($1::text IS NULL OR lower(type) = lower($1))
+     WHERE active = TRUE
+       AND ($1::text IS NULL OR lower(type) = lower($1))
+       AND ($2::text IS NULL OR lower(COALESCE(arcade_category, type)) = lower($2))
      ORDER BY name`,
-    [type],
+    [type, category],
   );
   res.json({ rides: result.rows });
 });
 
 ridesRouter.get("/by-game/:fmGameId", async (req, res) => {
   const result = await query(
-    `SELECT id, fm_game_id, name, type, credits, swiper_id, active, synced_at
+    `SELECT id, fm_game_id, name, type, arcade_category, credits, swiper_id, active, synced_at
      FROM rides_games WHERE fm_game_id = $1`,
     [req.params.fmGameId],
   );

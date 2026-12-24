@@ -12,6 +12,8 @@ import { shiftsRouter } from "./routes/shifts.js";
 import { historyRouter } from "./routes/history.js";
 import { syncRouter } from "./routes/sync.js";
 import { admissionsRouter } from "./routes/admissions.js";
+import { refundsRouter } from "./routes/refunds.js";
+import { statsRouter } from "./routes/stats.js";
 
 export function createApp() {
   const app = express();
@@ -23,7 +25,7 @@ export function createApp() {
       await query("SELECT 1");
       res.json({
         ok: true,
-        phase: 2,
+        phase: 3,
         filemakerMock: config.filemaker.mock,
         embedMock: config.embed.mock,
       });
@@ -40,6 +42,8 @@ export function createApp() {
   app.use("/api/history", historyRouter);
   app.use("/api/sync", syncRouter);
   app.use("/api/admissions", admissionsRouter);
+  app.use("/api/refunds", refundsRouter);
+  app.use("/api/stats", statsRouter);
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Not found" });
