@@ -52,7 +52,7 @@ describe("Phase 3 API", () => {
     expect(Array.isArray(history.body.history)).toBe(true);
   });
 
-  it("refunds a swipe, caps ride refunds at 4, and merges cards as mocked text", async () => {
+  it("refunds a swipe, caps ride refunds at 4, and keeps cards as mocked text", async () => {
     const devices = await request(app).get("/api/devices");
     const front = (devices.body.devices as Array<{ id: string; location: string }>).find(
       (device) => device.location === "Front Counter",
@@ -119,21 +119,25 @@ describe("Phase 3 API", () => {
       .send({ cardMarking: 511180352, rideGameId: skee.rows[0].id, reason: "game credit error" });
     expect(numeric.status).toBe(400);
 
-    const merged = await request(app)
+    const sameCardMerge = await request(app)
       .post("/api/cards/merge")
       .set("Authorization", `Bearer ${token}`)
-      .send({ sourceCard: "0511180352", destinationCard: "0511180353" });
-    expect(merged.status).toBe(200);
-    expect(merged.body.mocked).toBe(true);
-    expect(merged.body.sourceCard).toBe("0511180352");
-    expect(typeof merged.body.sourceCard).toBe("string");
+      .send({ sourceCard: "0511180352", destinationCard: "0511180352" });
+    expect(sameCardMerge.status).toBe(400);
+    expect(sameCardMerge.body.error).toMatch(/must be different/);
 
-    const stored = await query<{ source_card: string; destination_card: string }>(
-      "SELECT source_card, destination_card FROM merge_cards_history WHERE id = $1",
-      [merged.body.mergeId],
+    const storedCards = await query<{ card_marking: string }>(
+      `SELECT card_marking FROM swipe_results
+       UNION
+       SELECT card_marking FROM ride_admissions
+       UNION
+       SELECT card_marking FROM refunds
+       UNION
+       SELECT source_card FROM merge_cards_history
+       UNION
+       SELECT destination_card FROM merge_cards_history`,
     );
-    expect(stored.rows[0]?.source_card).toBe("0511180352");
-    expect(stored.rows[0]?.destination_card).toBe("0511180353");
+    expect(storedCards.rows.every((row) => row.card_marking === "0511180352")).toBe(true);
 
     const manager = await request(app).post("/api/auth/login").send({ pin: "2468", deviceId: front?.id });
     const stats = await request(app)
@@ -245,7 +249,11 @@ describe("Phase 3 API", () => {
     const merges = await request(app).get("/api/history/merges");
     expect(merges.status).toBe(200);
     expect(Array.isArray(merges.body.merges)).toBe(true);
-    expect(merges.body.merges[0]?.source_card).toBe("0511180352");
+    expect(
+      (merges.body.merges as Array<{ source_card?: string; destination_card?: string }>).every(
+        (row) => row.source_card === "0511180352" && row.destination_card === "0511180352",
+      ),
+    ).toBe(true);
 
     const sessions = await request(app).get("/api/history/previous-sessions");
     expect(sessions.status).toBe(200);

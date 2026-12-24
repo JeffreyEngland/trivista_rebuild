@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAddPlayQuery, buildAdjustQuery, buildCardDetailsQuery, buildCardHistoryQuery, buildVirtualSwipeQuery } from "./xml.js";
 import { isSuccessStatus, normalizeEmbedResponse } from "./normalize.js";
-import { assertMockChargesOnly, buildEmbedUrl, mergeCards, refundAddPlay, refundAdjust, virtualSwipe } from "./client.js";
+import { assertMockChargesOnly, buildEmbedUrl, refundAddPlay, refundAdjust, virtualSwipe } from "./client.js";
 import { grantMockRidesPrivilege, resetMockEmbedState } from "./fixtures.js";
 import { creditsToEmbedUnits } from "./credits.js";
 
@@ -86,16 +86,6 @@ describe("Embed client", () => {
     expect(play.command).toBe("add_play");
     expect(play.success).toBe(true);
 
-    const merged = await mergeCards({
-      embedIp: "192.168.1.99",
-      sourceCard: "0511180352",
-      destinationCard: "0511180353",
-      cashierName: "Alex Rivera",
-      terminalName: "101",
-    });
-    expect(merged.mocked).toBe(true);
-    expect(merged.destinationCard).toBe("0511180353");
-    expect(merged.xmlQuery).toContain("<cardMarking2>0511180353</cardMarking2>");
     expect(() => buildEmbedUrl("192.168.1.99", "refund" as "get_card_details", "<adjust/>")).toThrow(/read-only/);
   });
 });

@@ -26,20 +26,17 @@ function designatedWallet(): MockWallet {
   };
 }
 
+export function assertDesignatedTestCard(cardMarking: string): void {
+  if (cardMarking !== DESIGNATED_TEST_CARD) {
+    throw new Error("Only the designated test card 0511180352 may be used while Embed is mocked");
+  }
+}
+
 export function getMockWallet(cardMarking: string): MockWallet {
+  assertDesignatedTestCard(cardMarking);
   const existing = wallets.get(cardMarking);
   if (existing) return existing;
-  const created =
-    cardMarking === DESIGNATED_TEST_CARD
-      ? designatedWallet()
-      : {
-          cash: 0,
-          bonus: 0,
-          tickets: 0,
-          timePlay: false,
-          ridesPrivileges: 0,
-          arcadePrivileges: 0,
-        };
+  const created = designatedWallet();
   wallets.set(cardMarking, created);
   return created;
 }
@@ -83,6 +80,7 @@ export function mockCardDetails(cardMarking: string) {
 }
 
 export function mockCardHistory(cardMarking: string, pageRecords: number) {
+  assertDesignatedTestCard(cardMarking);
   const records = [
     { date: "2026-12-24 13:02", description: "Himalaya", amount: "-20 credits", card_marking: cardMarking },
     { date: "2026-12-24 12:41", description: "Skee-Ball", amount: "-5 credits", card_marking: cardMarking },

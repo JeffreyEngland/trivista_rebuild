@@ -166,17 +166,8 @@ export async function seed(): Promise<void> {
   const front = await query<{ id: string }>("SELECT id FROM devices WHERE location = 'Front Counter' LIMIT 1");
   const alex = await query<{ id: string }>("SELECT id FROM employees WHERE fm_employee_id = '101' LIMIT 1");
   const himalayaRide = await query<{ id: string }>("SELECT id FROM rides_games WHERE fm_game_id = '1' LIMIT 1");
-  const existingMerge = await query("SELECT 1 FROM merge_cards_history LIMIT 1");
-  if (!existingMerge.rowCount) {
-    await query(
-      `INSERT INTO merge_cards_history (
-         device_id, employee_id, source_card, destination_card, transferred_cash, transferred_tickets, status, created_at
-       ) VALUES
-       ($1, $2, '0511180352', '0511180353', 12.50, 140, 'SUCCESS', now() - interval '2 hours'),
-       ($1, $2, '0511180352', '0511180353', 4.00, 20, 'SUCCESS', now() - interval '1 day')`,
-      [front.rows[0]?.id ?? null, alex.rows[0]?.id ?? null],
-    );
-  }
+  // Do not seed merge history that would show any card other than 0511180352.
+  await query("DELETE FROM merge_cards_history WHERE source_card <> '0511180352' OR destination_card <> '0511180352'");
   const existingSession = await query("SELECT 1 FROM ride_sessions LIMIT 1");
   if (!existingSession.rowCount && himalayaRide.rows[0]) {
     const previous = await query<{ id: string }>(

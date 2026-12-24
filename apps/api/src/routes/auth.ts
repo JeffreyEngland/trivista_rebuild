@@ -2,6 +2,8 @@ import { Router } from "express";
 import { isNumericPin, verifyPin } from "../auth/pins.js";
 import { createSession, deleteSession } from "../auth/session.js";
 import { query } from "../db.js";
+import { config } from "../config.js";
+import { resetMockEmbedState } from "../embed/fixtures.js";
 import { refreshShiftsIfStale } from "../filemaker/sync.js";
 import { requireAuth, type AuthedRequest } from "../middleware/auth.js";
 
@@ -39,6 +41,8 @@ authRouter.post("/login", async (req, res) => {
 
   const employee = matches[0];
   await refreshShiftsIfStale(30);
+  // A new attendant session starts the designated test card at 125 credits.
+  if (config.embed.mock) resetMockEmbedState();
   const token = await createSession(employee.id, deviceId);
   res.json({
     token,
@@ -56,6 +60,7 @@ authRouter.post("/logout", requireAuth, async (req: AuthedRequest, res) => {
   if (req.sessionToken) {
     await deleteSession(req.sessionToken);
   }
+  if (config.embed.mock) resetMockEmbedState();
   res.json({ ok: true });
 });
 

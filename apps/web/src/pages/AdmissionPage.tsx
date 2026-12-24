@@ -6,6 +6,7 @@ import { sanitizeCardMarking, shouldAutoCommitCard } from "../lib/cardMarking";
 
 const SESSION_KEY = "neb.rideSession";
 const QTY_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+// Hidden return-home idle is 2 minutes. Admin's 90-second admission timeout is stored only.
 const ADMISSION_IDLE_MS = 2 * 60 * 1000;
 
 type Swipe = {
