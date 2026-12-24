@@ -2,6 +2,7 @@
 
 @theme {
   --font-sans: "Avenir Next", "Segoe UI", sans-serif;
+  --font-fm: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --color-ink: #10203a;
   --color-panel: #173056;
   --color-gold: #f5c542;
@@ -13,8 +14,8 @@ html,
 body,
 #root {
   min-height: 100%;
-  background: #10203a;
-  color: white;
+  background: #ffffff;
+  color: #111111;
 }
 
 body {
@@ -28,4 +29,13 @@ body {
   select {
     font: inherit;
   }
+}
+
+.fm-home {
+  font-family: var(--font-fm);
+}
+
+.fm-home button,
+.fm-home input {
+  font-family: inherit;
 }

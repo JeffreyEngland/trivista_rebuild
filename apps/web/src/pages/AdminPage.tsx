@@ -90,7 +90,7 @@ export function AdminPage() {
   }
 
   return (
-    <div className="grid min-h-dvh grid-cols-2 gap-3 bg-ink p-3">
+    <div className="grid min-h-dvh grid-cols-2 gap-3 bg-ink p-3 text-white">
       <section className="flex min-h-0 flex-col rounded-3xl bg-panel p-4">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Device settings</h1>

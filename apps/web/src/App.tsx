@@ -12,7 +12,7 @@ import { ShiftsPage } from "./pages/ShiftsPage";
 function Guard({ children }: { children: ReactNode }) {
   const { employee, ready } = useAuth();
   if (!ready) {
-    return <div className="grid min-h-dvh place-items-center text-2xl">Loading…</div>;
+    return <div className="grid min-h-dvh place-items-center bg-ink text-2xl text-white">Loading…</div>;
   }
   if (!employee) return <Navigate to="/" replace />;
   return <>{children}</>;

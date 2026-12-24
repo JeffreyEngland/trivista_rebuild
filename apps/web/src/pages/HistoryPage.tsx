@@ -21,7 +21,7 @@ export function HistoryPage() {
   }, [marking, pageRecords, device?.id]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ink p-4">
+    <div className="flex min-h-dvh flex-col bg-ink p-4 text-white">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">Card {marking}</h1>
         <label className="text-lg">

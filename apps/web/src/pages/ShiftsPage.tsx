@@ -75,7 +75,7 @@ export function ShiftsPage() {
 
   if (arcade) {
     return (
-      <div className="flex min-h-dvh flex-col bg-ink p-4">
+      <div className="flex min-h-dvh flex-col bg-ink p-4 text-white">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h1 className="text-3xl font-bold">Today&apos;s schedule</h1>
           <div className="flex gap-2">
@@ -125,7 +125,7 @@ export function ShiftsPage() {
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-ink p-4">
+    <div className="grid min-h-dvh place-items-center bg-ink p-4 text-white">
       <section className="w-full max-w-xl rounded-3xl bg-panel p-5">
         <h1 className="text-3xl font-bold">{mine?.employee_name || employee?.name}</h1>
         {error ? <p className="mt-3 text-coral">{error}</p> : null}

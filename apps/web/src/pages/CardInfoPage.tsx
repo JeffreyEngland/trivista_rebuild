@@ -24,7 +24,7 @@ export function CardInfoPage() {
   const hasPrivileges = privileges.length > 0;
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-ink p-4">
+    <div className="grid min-h-dvh place-items-center bg-ink p-4 text-white">
       <section className="w-full max-w-xl rounded-3xl bg-panel p-5">
         <h1 className="text-3xl font-bold">{hasPrivileges ? "Play privileges" : "Card balance"}</h1>
         <p className="mt-1 text-lg text-white/80">Card {String(details?.cardMarking ?? marking)}</p>

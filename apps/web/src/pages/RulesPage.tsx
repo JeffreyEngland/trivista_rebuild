@@ -27,7 +27,7 @@ export function RulesPage() {
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-ink p-4">
+    <div className="grid min-h-dvh place-items-center bg-ink p-4 text-white">
       <section className="w-full max-w-2xl rounded-3xl bg-panel p-5">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-3xl font-bold">Hi, {employee?.name}</h1>
