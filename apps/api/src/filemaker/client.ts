@@ -38,6 +38,13 @@ function mockXmlFor(request: FileMakerScriptRequest): string {
   if (request.script === "xml_get_employee_breaks") return MOCK_SHIFTS_XML;
   if (request.script === "get_all_games") return MOCK_RIDES_XML;
   if (request.script === "get_ride_rules") return mockRideRulesXml(request.scriptParam ?? "");
+  if (
+    request.script === "xml_save_refund" ||
+    request.script === "process_daily_ride" ||
+    request.script === "transfer_cards_process"
+  ) {
+    return `<?xml version="1.0" encoding="UTF-8"?><fmresultset><error code="0"/><resultset count="1" fetch-size="1"><record><field name="result"><data>SUCCESS</data></field></record></resultset></fmresultset>`;
+  }
   throw new Error(`No FileMaker mock for script ${request.script}`);
 }
 
@@ -80,6 +87,25 @@ export async function fetchFileMakerPayload(request: FileMakerScriptRequest): Pr
   }
 }
 
+function fileMakerMockEnabled(): boolean {
+  return (
+    config.filemaker.mock ||
+    ["1", "true", "yes", "on"].includes((process.env.FILEMAKER_MOCK ?? "").toLowerCase())
+  );
+}
+
+export async function pushFileMakerScript(request: FileMakerScriptRequest): Promise<{ mocked: boolean; ok: boolean }> {
+  if (fileMakerMockEnabled()) {
+    void mockXmlFor(request);
+    return { mocked: true, ok: true };
+  }
+
+  // Phase 3 reporting stays mocked. Live FileMaker writes are refused in this build.
+  throw new VenueNetworkError(
+    "Live FileMaker refund, stats, and merge reporting is disabled. Set FILEMAKER_MOCK=true for Phase 3.",
+  );
+}
+
 export const fileMakerJobs = {
   employees: {
     database: "employee_management",
@@ -101,5 +127,23 @@ export const fileMakerJobs = {
     layout: "GAMES_scripted",
     script: "get_ride_rules",
     scriptParam: fmGameId,
+  }),
+  arcadeRefund: (scriptParam: string): FileMakerScriptRequest => ({
+    database: "redemption",
+    layout: "MOBILE_REFUND_HISTORY_scripted",
+    script: "xml_save_refund",
+    scriptParam,
+  }),
+  dailyRideStats: (scriptParam: string): FileMakerScriptRequest => ({
+    database: "Redemption",
+    layout: "RIDE_STATISTICS_scripted",
+    script: "process_daily_ride",
+    scriptParam,
+  }),
+  repeatTransfer: (scriptParam: string): FileMakerScriptRequest => ({
+    database: "Redemption",
+    layout: "MERGE_CARDS_HISTORY",
+    script: "transfer_cards_process",
+    scriptParam,
   }),
 } as const;

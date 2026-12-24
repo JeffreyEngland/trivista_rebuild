@@ -143,17 +143,26 @@ export async function syncRides(): Promise<SyncResult> {
     await withTransaction(async (client) => {
       for (const row of rows) {
         await client.query(
-          `INSERT INTO rides_games (fm_game_id, name, type, credits, swiper_id, active, synced_at, updated_at)
-           VALUES ($1,$2,$3,$4,$5,$6, now(), now())
+          `INSERT INTO rides_games (fm_game_id, name, type, arcade_category, credits, swiper_id, active, synced_at, updated_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7, now(), now())
            ON CONFLICT (fm_game_id) DO UPDATE SET
              name = EXCLUDED.name,
              type = EXCLUDED.type,
+             arcade_category = COALESCE(rides_games.arcade_category, EXCLUDED.arcade_category),
              credits = EXCLUDED.credits,
              swiper_id = EXCLUDED.swiper_id,
              active = EXCLUDED.active,
              synced_at = now(),
              updated_at = now()`,
-          [row.fmGameId, row.name, row.type, row.credits, row.swiperId, row.active],
+          [
+            row.fmGameId,
+            row.name,
+            row.type,
+            row.type.toLowerCase() === "arcade" ? "Video" : "Attraction",
+            row.credits,
+            row.swiperId,
+            row.active,
+          ],
         );
       }
     });

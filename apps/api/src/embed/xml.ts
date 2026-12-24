@@ -37,3 +37,50 @@ export function parseHistoryPageSize(value: unknown): HistoryPageSize {
   }
   throw new Error("page_records must be 10, 25, 50, or 100");
 }
+
+export function buildAdjustQuery(options: {
+  cardMarking: string;
+  cashAdj: number;
+  bonusAdj?: number;
+  eticketsAdj?: number;
+  cashierName: string;
+  terminalName: string;
+  cardMarking2?: string;
+}): string {
+  const marking = escapeXml(options.cardMarking);
+  const cashier = escapeXml(options.cashierName);
+  const terminal = escapeXml(options.terminalName);
+  const destination = options.cardMarking2 ? `<cardMarking2>${escapeXml(options.cardMarking2)}</cardMarking2>` : "";
+  return (
+    `<adjust><card_marking>${marking}</card_marking>${destination}` +
+    `<cash_adj>${options.cashAdj}</cash_adj>` +
+    `<bonus_adj>${options.bonusAdj ?? 0}</bonus_adj>` +
+    `<etickets_adj>${options.eticketsAdj ?? 0}</etickets_adj>` +
+    `<freegames>0</freegames><dailyfree_games>0</dailyfree_games><delayedfree_games>0</delayedfree_games>` +
+    `<cashier_name>${cashier}</cashier_name><terminal_name>${terminal}</terminal_name>` +
+    `<reference_id>1</reference_id></adjust>`
+  );
+}
+
+export function buildAddPlayQuery(options: {
+  cardMarking: string;
+  playCount?: number;
+  gameCategories: number;
+  playStart: string;
+  playEnd: string;
+  cashierName: string;
+  terminalName: string;
+}): string {
+  const marking = escapeXml(options.cardMarking);
+  const cashier = escapeXml(options.cashierName);
+  const terminal = escapeXml(options.terminalName);
+  return (
+    `<add_play><card_marking>${marking}</card_marking>` +
+    `<play_count>${options.playCount ?? 1}</play_count>` +
+    `<game_categories>${options.gameCategories}</game_categories>` +
+    `<play_start>${escapeXml(options.playStart)}</play_start>` +
+    `<play_end>${escapeXml(options.playEnd)}</play_end>` +
+    `<cashier_name>${cashier}</cashier_name><terminal_name>${terminal}</terminal_name>` +
+    `<reference_id>1</reference_id></add_play>`
+  );
+}

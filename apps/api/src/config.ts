@@ -39,6 +39,11 @@ export const config = {
     timeoutMs: Number(process.env.EMBED_TIMEOUT_MS ?? 5000),
     mock: flag("EMBED_MOCK"),
   },
+  pushover: {
+    token: process.env.PUSHOVER_TOKEN ?? "",
+    user: process.env.PUSHOVER_USER ?? "",
+    mock: flag("PUSHOVER_MOCK") || !(process.env.PUSHOVER_TOKEN && process.env.PUSHOVER_USER),
+  },
 };
 
 export const isProduction = config.nodeEnv === "production";

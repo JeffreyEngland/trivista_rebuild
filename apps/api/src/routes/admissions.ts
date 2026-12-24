@@ -63,6 +63,7 @@ async function sessionPayload(sessionId: string) {
                   'payment_type', w.payment_type,
                   'credits_charged', w.credits_charged,
                   'result_status', w.result_status,
+                  'refunded_at', w.refunded_at,
                   'created_at', w.created_at
                 )
                 ORDER BY w.created_at
@@ -86,6 +87,7 @@ async function sessionPayload(sessionId: string) {
       status: session.status,
       startedAt: session.started_at,
       endedAt: session.ended_at,
+      rideGameId: session.ride_game_id,
       rideName: session.ride_name,
       credits: session.ride_credits,
       swiperId: session.swiper_id,

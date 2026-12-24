@@ -1,6 +1,6 @@
 # NEB's Fun World — AttractionsEmbed rebuild
 
-Phase 1 foundation and Phase 2 mocked admission charging for replacing `AttractionsEmbed.fmp12` with a self-hosted web stack.
+Phase 1 foundation, Phase 2 mocked admission charging, and Phase 3 mocked refunds, merges, and daily stats for replacing `AttractionsEmbed.fmp12` with a self-hosted web stack.
 
 ## Stack
 
@@ -29,9 +29,18 @@ Attendant screens are designed for **iPad 10th generation in landscape** (about 
 - Mocked Embed `virtual_swipe` charges only (`EMBED_MOCK=true`). A real Embed host is never called for charges
 - Full-history logging of `ride_sessions`, `ride_admissions`, and `swipe_results`
 - Admission timers stay hidden. After 2 minutes with no button press, the admission screen returns to the main screen.
-- Card numbers stay `TEXT`. No waivers. No refunds or merges
+- Card numbers stay `TEXT`. No waivers.
 
-Phase 2 does **not** refund, adjust, add plays, merge cards, or send live Embed charges.
+## Phase 3 includes
+
+- Single-swipe refund from the admission swipe list. Credits use mocked `<adjust>`. Play Privilege uses mocked `<add_play>`. Time Play is marked refunded with no Embed money call.
+- Previous Refunds reopens a prior ride session after PIN so an attendant can refund a swipe or refund by ride, quantity max 4.
+- Arcade Refund: scan a card, enter a reason, pick a category and game, then mocked `<adjust>`. The refund is logged in Postgres and reported to FileMaker with a mocked `xml_save_refund` call.
+- Merge Cards: original card, destination card, balances, transfer confirmation, and merge history. Repeat transfers to the same destination are reported with a mocked FileMaker call.
+- Daily ride stats job for yesterday's successful swipes, stored in Postgres and pushed with mocked `process_daily_ride`.
+- Refund alerts are recorded server-side. Live Pushover is not called.
+
+Phase 3 does **not** send live `virtual_swipe`, `adjust`, `add_play`, `refund`, or `merge_cards` to a real Embed server. FileMaker writes for arcade refunds, daily stats, and repeat transfers stay mocked and are refused unless `FILEMAKER_MOCK=true`.
 
 ## Standing rules
 
@@ -75,7 +84,7 @@ A successful employee sync replaces seed accounts with FileMaker employees. PINs
 
 FileMaker Server (`192.168.1.2`) and Embed IPs (`192.168.1.99`, `192.168.1.89`, `192.168.1.88`) live on the venue LAN. Cloud or off-site machines cannot complete live sync or card calls. Set `FILEMAKER_MOCK=true` and `EMBED_MOCK=true` for off-LAN development. Leave both `false` on the Mac mini at the park.
 
-The live clients, XML payloads, and error handling are implemented either way. A network miss is reported as a 502; it does not skip the client code. Phase 2 charges stay mocked even when `EMBED_MOCK` is true; live `virtual_swipe` is refused.
+The live clients, XML payloads, and error handling are implemented either way. A network miss is reported as a 502; it does not skip the client code. Charges, refunds, adjusts, add-play, and merges stay mocked and are refused unless `EMBED_MOCK=true`. Arcade refund, daily stats, and repeat-transfer FileMaker writes stay mocked and are refused unless `FILEMAKER_MOCK=true`.
 
 ## Tests
 

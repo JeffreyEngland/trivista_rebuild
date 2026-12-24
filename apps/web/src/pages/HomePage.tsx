@@ -132,7 +132,25 @@ export function HomePage() {
         navigate("/rules");
         return;
       }
-      navigate(`/later/${category}${previousSessionId ? `?session=${previousSessionId}` : ""}`);
+      if (category === "merge") {
+        navigate("/merge");
+        return;
+      }
+      if (category === "arcade_refund") {
+        navigate("/arcade-refund");
+        return;
+      }
+      if (category === "previous") {
+        if (!previousSessionId) {
+          await logout();
+          setPin("");
+          return;
+        }
+        navigate(`/admission/${previousSessionId}?previous=1`);
+        return;
+      }
+      await logout();
+      navigate("/");
     } catch {
       setPin("");
     } finally {
