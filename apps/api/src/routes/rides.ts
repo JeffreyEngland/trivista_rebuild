@@ -1,10 +1,9 @@
 import { Router } from "express";
 import { query } from "../db.js";
-import { requireAuth } from "../middleware/auth.js";
 
 export const ridesRouter = Router();
 
-ridesRouter.get("/", requireAuth, async (req, res) => {
+ridesRouter.get("/", async (req, res) => {
   const type = typeof req.query.type === "string" ? req.query.type : null;
   const result = await query(
     `SELECT id, fm_game_id, name, type, credits, swiper_id, active, synced_at
@@ -16,7 +15,20 @@ ridesRouter.get("/", requireAuth, async (req, res) => {
   res.json({ rides: result.rows });
 });
 
-ridesRouter.get("/:id/rules", requireAuth, async (req, res) => {
+ridesRouter.get("/by-game/:fmGameId", async (req, res) => {
+  const result = await query(
+    `SELECT id, fm_game_id, name, type, credits, swiper_id, active, synced_at
+     FROM rides_games WHERE fm_game_id = $1`,
+    [req.params.fmGameId],
+  );
+  if (!result.rows[0]) {
+    res.status(404).json({ error: "Attraction not found" });
+    return;
+  }
+  res.json({ ride: result.rows[0] });
+});
+
+ridesRouter.get("/:id/rules", async (req, res) => {
   const result = await query(
     `SELECT id, rule_text, sort_order, synced_at
      FROM ride_rules

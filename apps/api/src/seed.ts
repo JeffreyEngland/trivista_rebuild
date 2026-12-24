@@ -12,7 +12,15 @@ async function upsertDevice(device: {
   mode: "Rides" | "Arcade";
 }) {
   const existing = await query("SELECT id FROM devices WHERE name = $1", [device.name]);
-  if (existing.rowCount) return;
+  if (existing.rowCount) {
+    await query("UPDATE devices SET rides_id = $2, embed_ip = $3, mode = $4, updated_at = now() WHERE name = $1", [
+      device.name,
+      device.ridesId,
+      device.embedIp,
+      device.mode,
+    ]);
+    return;
+  }
   await query(
     `INSERT INTO devices (name, location, rides_id, embed_ip, scan_type, camera_location, admission_timeout_sec, mode)
      VALUES ($1,$2,$3,$4,'camera','back',90,$5)`,
@@ -26,7 +34,7 @@ export async function seed(): Promise<void> {
   await upsertDevice({
     name: "Front Counter iPad",
     location: "Front Counter",
-    ridesId: "front-counter",
+    ridesId: "1",
     embedIp: "192.168.1.99",
     mode: "Rides",
   });
@@ -40,7 +48,7 @@ export async function seed(): Promise<void> {
   await upsertDevice({
     name: "Mini Golf iPad",
     location: "Mini Golf",
-    ridesId: "mini-golf",
+    ridesId: "5",
     embedIp: "192.168.1.88",
     mode: "Rides",
   });
@@ -119,15 +127,27 @@ export async function seed(): Promise<void> {
   }
 
   const today = new Date().toISOString().slice(0, 10);
+  await query(
+    `UPDATE today_shifts
+     SET cleanup_duty = CASE
+       WHEN fm_employee_id = '101' THEN 'Himalaya floor'
+       WHEN fm_employee_id = '102' THEN 'Front Counter'
+       ELSE COALESCE(cleanup_duty, job_assignment)
+     END
+     WHERE shift_date = $1
+       AND (cleanup_duty IS NULL OR fm_employee_id IN ('101', '102'))`,
+    [today],
+  );
   const existingShifts = await query("SELECT 1 FROM today_shifts WHERE shift_date = $1 LIMIT 1", [today]);
   if (!existingShifts.rowCount) {
     const alex = await query<{ id: string }>("SELECT id FROM employees WHERE fm_employee_id = '101'");
     const jordan = await query<{ id: string }>("SELECT id FROM employees WHERE fm_employee_id = '102'");
     await query(
-      `INSERT INTO today_shifts (shift_date, employee_id, fm_employee_id, employee_name, section, start_time, end_time, break_info, time_of_day, job_assignment)
+      `INSERT INTO today_shifts (shift_date, employee_id, fm_employee_id, employee_name, section, start_time, end_time, break_info, time_of_day, job_assignment, cleanup_duty)
        VALUES
-       ($1, $2, '101', 'Alex Rivera', 'Attractions', '10:00 AM', '6:00 PM', 'Break 1:00 PM–1:30 PM · Himalaya', 'Day', 'Himalaya'),
-       ($1, $3, '102', 'Jordan Hale', 'Managers', '9:00 AM', '5:00 PM', 'Break 12:00 PM–12:30 PM · Counter', 'Day', 'Counter')`,
+       ($1, $2, '101', 'Alex Rivera', 'Attractions', '10:00 AM', '6:00 PM', 'Break 1:00 PM–1:30 PM · Himalaya', 'Day', 'Himalaya', 'Himalaya floor'),
+       ($1, $3, '102', 'Jordan Hale', 'Managers', '9:00 AM', '5:00 PM', 'Break 12:00 PM–12:30 PM · Counter', 'Day', 'Counter', 'Front Counter'),
+       ($1, $2, '101', 'Alex Rivera', 'Attractions', '4:00 PM', 'CLOSE', 'Break 7:00 PM–7:30 PM · Himalaya', 'Night', 'Himalaya', 'Himalaya floor')`,
       [today, alex.rows[0]?.id ?? null, jordan.rows[0]?.id ?? null],
     );
   }
@@ -137,6 +157,29 @@ export async function seed(): Promise<void> {
      VALUES ('0.1.0', now(), 'Phase 1 foundation, FileMaker sync, and read-only Embed lookups')
      ON CONFLICT (version) DO NOTHING`,
   );
+
+  const front = await query<{ id: string }>("SELECT id FROM devices WHERE location = 'Front Counter' LIMIT 1");
+  const alex = await query<{ id: string }>("SELECT id FROM employees WHERE fm_employee_id = '101' LIMIT 1");
+  const himalayaRide = await query<{ id: string }>("SELECT id FROM rides_games WHERE fm_game_id = '1' LIMIT 1");
+  const existingMerge = await query("SELECT 1 FROM merge_cards_history LIMIT 1");
+  if (!existingMerge.rowCount) {
+    await query(
+      `INSERT INTO merge_cards_history (
+         device_id, employee_id, source_card, destination_card, transferred_cash, transferred_tickets, status, created_at
+       ) VALUES
+       ($1, $2, '00123456', '00987654', 12.50, 140, 'SUCCESS', now() - interval '2 hours'),
+       ($1, $2, '00111111', '00987654', 4.00, 20, 'SUCCESS', now() - interval '1 day')`,
+      [front.rows[0]?.id ?? null, alex.rows[0]?.id ?? null],
+    );
+  }
+  const existingSession = await query("SELECT 1 FROM ride_sessions LIMIT 1");
+  if (!existingSession.rowCount && himalayaRide.rows[0]) {
+    await query(
+      `INSERT INTO ride_sessions (device_id, employee_id, ride_game_id, started_at, ended_at, status)
+       VALUES ($1, $2, $3, now() - interval '3 hours', now() - interval '2 hours', 'closed')`,
+      [front.rows[0]?.id ?? null, alex.rows[0]?.id ?? null, himalayaRide.rows[0].id],
+    );
+  }
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

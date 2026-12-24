@@ -1,4 +1,10 @@
 export function mockCardDetails(cardMarking: string) {
+  const privileges = cardMarking.startsWith("0000")
+    ? []
+    : [
+        { category: "Rides", remaining: 2, starts: "2026-12-24 10:00", expires: "2027-12-24 22:00" },
+        { category: "Arcade", remaining: 4, starts: "2026-12-24 10:00", expires: "2027-12-24 22:00" },
+      ];
   return {
     status: "success",
     card_marking: cardMarking,
@@ -6,10 +12,7 @@ export function mockCardDetails(cardMarking: string) {
     bonus: "3.00",
     tickets: "140",
     time_play: "0",
-    play_privileges: [
-      { category: "Rides", remaining: 2, expires: "2027-12-24" },
-      { category: "Arcade", remaining: 4, expires: "2027-12-24" },
-    ],
+    play_privileges: privileges,
   };
 }
 

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
-import { Shell } from "./components/Shell";
 import { AdminPage } from "./pages/AdminPage";
-import { CardsPage } from "./pages/CardsPage";
-import { HubPage } from "./pages/HubPage";
-import { LoginPage } from "./pages/LoginPage";
+import { CardInfoPage } from "./pages/CardInfoPage";
+import { HistoryPage } from "./pages/HistoryPage";
+import { HomePage } from "./pages/HomePage";
+import { PhaseLaterPage } from "./pages/PhaseLaterPage";
+import { RulesPage } from "./pages/RulesPage";
 import { ShiftsPage } from "./pages/ShiftsPage";
 
 function Guard({ children }: { children: ReactNode }) {
@@ -13,28 +14,30 @@ function Guard({ children }: { children: ReactNode }) {
   if (!ready) {
     return <div className="grid min-h-dvh place-items-center text-2xl">Loading…</div>;
   }
-  if (!employee) return <Navigate to="/login" replace />;
-  return <Shell>{children}</Shell>;
+  if (!employee) return <Navigate to="/" replace />;
+  return <>{children}</>;
 }
 
 export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/card/:marking" element={<CardInfoPage />} />
+        <Route path="/history/:marking" element={<HistoryPage />} />
         <Route
-          path="/"
+          path="/rules"
           element={
             <Guard>
-              <HubPage />
+              <RulesPage />
             </Guard>
           }
         />
         <Route
-          path="/cards"
+          path="/later/:action"
           element={
             <Guard>
-              <CardsPage />
+              <PhaseLaterPage />
             </Guard>
           }
         />

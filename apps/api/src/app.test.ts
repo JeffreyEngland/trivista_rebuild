@@ -35,18 +35,11 @@ describe("Phase 1 API", () => {
   });
 
   it("looks up card details and history without charging", async () => {
-    const login = await request(app).post("/api/auth/login").send({ pin: "1234" });
-    const token = login.body.token as string;
-
-    const details = await request(app)
-      .get("/api/cards/00123456")
-      .set("Authorization", `Bearer ${token}`);
+    const details = await request(app).get("/api/cards/00123456");
     expect(details.status).toBe(200);
     expect(details.body.cardMarking).toBe("00123456");
 
-    const history = await request(app)
-      .get("/api/cards/00123456/history?pageRecords=10")
-      .set("Authorization", `Bearer ${token}`);
+    const history = await request(app).get("/api/cards/00123456/history?pageRecords=10");
     expect(history.status).toBe(200);
     expect(history.body.cardMarking).toBe("00123456");
     expect(Array.isArray(history.body.history)).toBe(true);
@@ -65,6 +58,24 @@ describe("Phase 1 API", () => {
       const response = await request(app).post(path).set("Authorization", `Bearer ${token}`).send({});
       expect(response.status).toBe(404);
     }
+  });
+
+  it("serves home merge history and previous sessions without login", async () => {
+    const merges = await request(app).get("/api/history/merges");
+    expect(merges.status).toBe(200);
+    expect(Array.isArray(merges.body.merges)).toBe(true);
+    expect(merges.body.merges[0]?.source_card).toBeTruthy();
+
+    const sessions = await request(app).get("/api/history/previous-sessions");
+    expect(sessions.status).toBe(200);
+    expect(Array.isArray(sessions.body.sessions)).toBe(true);
+  });
+
+  it("blocks a Level_4 attendant from admin sync", async () => {
+    const login = await request(app).post("/api/auth/login").send({ pin: "1234" });
+    const token = login.body.token as string;
+    const response = await request(app).post("/api/sync/employees").set("Authorization", `Bearer ${token}`);
+    expect(response.status).toBe(403);
   });
 
   it("lets a manager run mocked FileMaker sync", async () => {

@@ -57,5 +57,6 @@ export async function deleteSession(token: string): Promise<void> {
 }
 
 export function isManager(privilegeLevel: string): boolean {
-  return privilegeLevel === "Level_1" || privilegeLevel === "Level_2";
+  const value = privilegeLevel.trim().toLowerCase().replaceAll(" ", "_");
+  return ["level_1", "level_2", "level_3"].includes(value);
 }

@@ -4,24 +4,26 @@ import { query } from "../db.js";
 import { getCardDetails, getCardHistory } from "../embed/client.js";
 import { parseHistoryPageSize } from "../embed/xml.js";
 import { VenueNetworkError } from "../filemaker/client.js";
-import { requireAuth, type AuthedRequest } from "../middleware/auth.js";
+import type { Request } from "express";
 
 export const cardsRouter = Router();
 
-async function resolveEmbedIp(req: AuthedRequest): Promise<string> {
-  const deviceId = (typeof req.query.deviceId === "string" && req.query.deviceId) || req.employee?.deviceId;
+async function resolveEmbedIp(req: Request): Promise<string> {
+  const deviceId = typeof req.query.deviceId === "string" ? req.query.deviceId : null;
   if (deviceId) {
     const device = await query<{ embed_ip: string }>("SELECT embed_ip FROM devices WHERE id = $1", [deviceId]);
     if (device.rows[0]?.embed_ip) return device.rows[0].embed_ip;
   }
-  const fallback = await query<{ embed_ip: string }>("SELECT embed_ip FROM devices ORDER BY location LIMIT 1");
+  const fallback = await query<{ embed_ip: string }>(
+    "SELECT embed_ip FROM devices WHERE embed_ip = '192.168.1.99' OR location = 'Front Counter' ORDER BY location LIMIT 1",
+  );
   if (!fallback.rows[0]) {
     throw new Error("No device Embed IP is configured");
   }
   return fallback.rows[0].embed_ip;
 }
 
-cardsRouter.get("/:cardMarking/history", requireAuth, async (req: AuthedRequest, res) => {
+cardsRouter.get("/:cardMarking/history", async (req, res) => {
   try {
     const cardMarking = normalizeCardMarking(req.params.cardMarking);
     const pageRecords = parseHistoryPageSize(req.query.pageRecords);
@@ -34,7 +36,7 @@ cardsRouter.get("/:cardMarking/history", requireAuth, async (req: AuthedRequest,
   }
 });
 
-cardsRouter.get("/:cardMarking", requireAuth, async (req: AuthedRequest, res) => {
+cardsRouter.get("/:cardMarking", async (req, res) => {
   try {
     const cardMarking = normalizeCardMarking(req.params.cardMarking);
     const embedIp = await resolveEmbedIp(req);

@@ -12,7 +12,7 @@ export type Device = {
   location: string;
   rides_id: string | null;
   embed_ip: string;
-  scan_type: "camera" | "linea" | "pro";
+  scan_type: "camera" | "linea" | "pro" | "linea pro";
   camera_location: "front" | "back";
   admission_timeout_sec: number;
   mode: "Rides" | "Arcade";
@@ -73,9 +73,19 @@ export const api = {
   me: () => request<{ employee: Employee }>("/api/auth/me"),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   rides: (type?: string) => request<{ rides: Array<Record<string, unknown>> }>(`/api/rides${type ? `?type=${type}` : ""}`),
+  rideByGame: (fmGameId: string) => request<{ ride: Record<string, unknown> }>(`/api/rides/by-game/${encodeURIComponent(fmGameId)}`),
   rules: (id: string) => request<{ rules: Array<{ id: string; rule_text: string }> }>(`/api/rides/${id}/rules`),
-  shifts: (date?: string) =>
-    request<{ date: string; shifts: Array<Record<string, string | null>> }>(`/api/shifts${date ? `?date=${date}` : ""}`),
+  shifts: (params?: { date?: string; mine?: boolean; section?: string; period?: string }) => {
+    const search = new URLSearchParams();
+    if (params?.date) search.set("date", params.date);
+    if (params?.mine) search.set("mine", "1");
+    if (params?.section) search.set("section", params.section);
+    if (params?.period) search.set("period", params.period);
+    const query = search.toString();
+    return request<{ date: string; shifts: Array<Record<string, string | null>> }>(`/api/shifts${query ? `?${query}` : ""}`);
+  },
+  previousSessions: () => request<{ sessions: Array<Record<string, unknown>> }>("/api/history/previous-sessions"),
+  merges: (limit = 4) => request<{ merges: Array<Record<string, unknown>> }>(`/api/history/merges?limit=${limit}`),
   card: (marking: string, deviceId: string | null) =>
     request<Record<string, unknown>>(
       `/api/cards/${encodeURIComponent(marking)}${deviceId ? `?deviceId=${deviceId}` : ""}`,
@@ -92,5 +102,6 @@ export const api = {
 };
 
 export function isManager(employee: Employee | null): boolean {
-  return employee?.privilegeLevel === "Level_1" || employee?.privilegeLevel === "Level_2";
+  const value = (employee?.privilegeLevel ?? "").trim().toLowerCase().replaceAll(" ", "_");
+  return ["level_1", "level_2", "level_3"].includes(value);
 }

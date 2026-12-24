@@ -16,7 +16,7 @@ export function buildCardDetailsQuery(cardMarking: string): string {
   return `<query><card_marking>${marking}</card_marking><etickets>1</etickets><accumulative>1</accumulative></query>`;
 }
 
-export function buildCardHistoryQuery(cardMarking: string, pageRecords: HistoryPageSize = 10): string {
+export function buildCardHistoryQuery(cardMarking: string, pageRecords: HistoryPageSize = 50): string {
   if (!HISTORY_PAGE_SIZES.includes(pageRecords)) {
     throw new Error("page_records must be 10, 25, 50, or 100");
   }
@@ -25,7 +25,7 @@ export function buildCardHistoryQuery(cardMarking: string, pageRecords: HistoryP
 }
 
 export function parseHistoryPageSize(value: unknown): HistoryPageSize {
-  const parsed = Number(value ?? 10);
+  const parsed = Number(value ?? 50);
   if (parsed === 10 || parsed === 25 || parsed === 50 || parsed === 100) {
     return parsed;
   }

@@ -9,6 +9,7 @@ import { cardsRouter } from "./routes/cards.js";
 import { devicesRouter } from "./routes/devices.js";
 import { ridesRouter } from "./routes/rides.js";
 import { shiftsRouter } from "./routes/shifts.js";
+import { historyRouter } from "./routes/history.js";
 import { syncRouter } from "./routes/sync.js";
 
 export function createApp() {
@@ -35,6 +36,7 @@ export function createApp() {
   app.use("/api/rides", ridesRouter);
   app.use("/api/shifts", shiftsRouter);
   app.use("/api/cards", cardsRouter);
+  app.use("/api/history", historyRouter);
   app.use("/api/sync", syncRouter);
 
   app.use("/api", (_req, res) => {
