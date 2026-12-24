@@ -1,6 +1,6 @@
 # NEB's Fun World — AttractionsEmbed rebuild
 
-Phase 1 foundation for replacing `AttractionsEmbed.fmp12` with a self-hosted web stack.
+Phase 1 foundation and Phase 2 mocked admission charging for replacing `AttractionsEmbed.fmp12` with a self-hosted web stack.
 
 ## Stack
 
@@ -22,7 +22,16 @@ Attendant screens are designed for **iPad 10th generation in landscape** (about 
 - Attendant login defaults to Front Counter (`192.168.1.99`). Bar, Mini Golf, and other device choices are admin-only.
 - Admin includes camera Front/Back, admission timeout, scan type, IP presets, and which attraction this iPad runs
 
-Phase 1 does **not** charge cards, refund, adjust, add plays, or merge cards.
+## Phase 2 includes
+
+- Ride rules card after an Admission PIN, then the live admission screen
+- Scan or type a card, quantity capped at 10 in the UI and API
+- Mocked Embed `virtual_swipe` charges only (`EMBED_MOCK=true`). A real Embed host is never called for charges
+- Full-history logging of `ride_sessions`, `ride_admissions`, and `swipe_results`
+- Admission inactivity timeout and a 2-minute ride timer
+- Card numbers stay `TEXT`. No waivers. No refunds or merges
+
+Phase 2 does **not** refund, adjust, add plays, merge cards, or send live Embed charges.
 
 ## Standing rules
 
@@ -66,7 +75,7 @@ A successful employee sync replaces seed accounts with FileMaker employees. PINs
 
 FileMaker Server (`192.168.1.2`) and Embed IPs (`192.168.1.99`, `192.168.1.89`, `192.168.1.88`) live on the venue LAN. Cloud or off-site machines cannot complete live sync or card calls. Set `FILEMAKER_MOCK=true` and `EMBED_MOCK=true` for off-LAN development. Leave both `false` on the Mac mini at the park.
 
-The live clients, XML payloads, and error handling are implemented either way. A network miss is reported as a 502; it does not skip the client code.
+The live clients, XML payloads, and error handling are implemented either way. A network miss is reported as a 502; it does not skip the client code. Phase 2 charges stay mocked even when `EMBED_MOCK` is true; live `virtual_swipe` is refused.
 
 ## Tests
 

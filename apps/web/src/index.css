@@ -31,11 +31,14 @@ body {
   }
 }
 
-.fm-home {
+.fm-home,
+.fm-screen {
   font-family: var(--font-fm);
 }
 
 .fm-home button,
-.fm-home input {
+.fm-home input,
+.fm-screen button,
+.fm-screen input {
   font-family: inherit;
 }

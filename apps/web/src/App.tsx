@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import { AdminPage } from "./pages/AdminPage";
+import { AdmissionPage } from "./pages/AdmissionPage";
 import { CardInfoPage } from "./pages/CardInfoPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
@@ -30,6 +31,14 @@ export default function App() {
           element={
             <Guard>
               <RulesPage />
+            </Guard>
+          }
+        />
+        <Route
+          path="/admission/:sessionId"
+          element={
+            <Guard>
+              <AdmissionPage />
             </Guard>
           }
         />

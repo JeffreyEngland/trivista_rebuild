@@ -1,14 +1,29 @@
 import { config } from "../config.js";
 import { VenueNetworkError } from "../filemaker/client.js";
-import { mockCardDetails, mockCardHistory } from "./fixtures.js";
+import { mockCardDetails, mockCardHistory, mockVirtualSwipe } from "./fixtures.js";
 import { asCardDetails, asCardHistory, normalizeEmbedResponse } from "./normalize.js";
 import {
   buildCardDetailsQuery,
   buildCardHistoryQuery,
+  buildVirtualSwipeQuery,
   type HistoryPageSize,
 } from "./xml.js";
 
 const READ_ONLY_FUNCTIONS = new Set(["get_card_details", "history"]);
+
+export class LiveChargeDisabledError extends Error {
+  readonly status = 503;
+  constructor() {
+    super("Live Embed charges are disabled. Phase 2 charges run only when EMBED_MOCK=true.");
+    this.name = "LiveChargeDisabledError";
+  }
+}
+
+export function assertMockChargesOnly(mock = config.embed.mock): void {
+  if (!mock) {
+    throw new LiveChargeDisabledError();
+  }
+}
 
 export function buildEmbedUrl(embedIp: string, operation: "get_card_details" | "history", xmlQuery: string): string {
   if (!READ_ONLY_FUNCTIONS.has(operation)) {
@@ -74,4 +89,35 @@ export async function getCardHistory(embedIp: string, cardMarking: string, pageR
   }
   const raw = await postEmbed(embedIp, "history", xmlQuery);
   return asCardHistory(normalizeEmbedResponse(raw), cardMarking);
+}
+
+export type VirtualSwipeCharge = {
+  xmlQuery: string;
+  gameId: string;
+  swipes: number;
+  virtualSwipeType: "attraction";
+  mocked: true;
+  raw: ReturnType<typeof mockVirtualSwipe>;
+};
+
+export async function virtualSwipe(
+  embedIp: string,
+  cardMarking: string,
+  gameId: string,
+  swipes: number,
+  creditsPerSwipe: number,
+): Promise<VirtualSwipeCharge> {
+  assertMockChargesOnly();
+  const xmlQuery = buildVirtualSwipeQuery(cardMarking, gameId);
+  // Phase 2 never POSTs virtual_swipe to a real Embed host, even if credentials exist.
+  void embedIp;
+  const raw = mockVirtualSwipe(cardMarking, creditsPerSwipe, swipes);
+  return {
+    xmlQuery,
+    gameId,
+    swipes,
+    virtualSwipeType: "attraction",
+    mocked: true,
+    raw,
+  };
 }

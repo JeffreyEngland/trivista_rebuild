@@ -3,13 +3,13 @@ import { sanitizeCardMarking, shouldAutoCommitCard } from "./cardMarking";
 
 describe("card marking input", () => {
   it("keeps leading zeros and never treats the value as a number", () => {
-    expect(sanitizeCardMarking("00123456")).toBe("00123456");
-    expect(sanitizeCardMarking("00-1234-5678")).toBe("0012345678");
+    expect(sanitizeCardMarking("0511180352")).toBe("0511180352");
+    expect(sanitizeCardMarking("0511-1803-52")).toBe("0511180352");
   });
 
   it("auto-commits keyboard-wedge scans at 8 or 10 digits", () => {
-    expect(shouldAutoCommitCard("00123456")).toBe(true);
-    expect(shouldAutoCommitCard("0012345678")).toBe(true);
-    expect(shouldAutoCommitCard("00123")).toBe(false);
+    expect(shouldAutoCommitCard("05111803")).toBe(true);
+    expect(shouldAutoCommitCard("0511180352")).toBe(true);
+    expect(shouldAutoCommitCard("05111")).toBe(false);
   });
 });

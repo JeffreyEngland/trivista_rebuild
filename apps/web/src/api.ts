@@ -99,6 +99,21 @@ export const api = {
   syncStatus: () => request<{ filemakerMock: boolean; embedMock: boolean; jobs: Array<Record<string, unknown>> }>("/api/sync/status"),
   sync: (job: "employees" | "shifts" | "rides" | "ride-rules" | "all") =>
     request<Record<string, unknown>>(`/api/sync/${job}`, { method: "POST", body: JSON.stringify({}) }),
+  startAdmissionSession: () =>
+    request<{ session: { id: string } }>("/api/admissions/sessions", { method: "POST", body: JSON.stringify({}) }),
+  admissionSession: (id: string) => request<Record<string, unknown>>(`/api/admissions/sessions/${id}`),
+  exitAdmissionSession: (id: string) =>
+    request<{ ok: boolean; deleted: boolean }>(`/api/admissions/sessions/${id}/exit`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+  chargeAdmission: (body: { sessionId: string; cardMarking: string; quantity: number }) =>
+    request<Record<string, unknown>>("/api/admissions/charge", { method: "POST", body: JSON.stringify(body) }),
+  addAdmissionSwipe: (admissionId: string) =>
+    request<Record<string, unknown>>(`/api/admissions/${admissionId}/swipe`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
 };
 
 export function isManager(employee: Employee | null): boolean {

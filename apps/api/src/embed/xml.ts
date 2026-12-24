@@ -16,6 +16,12 @@ export function buildCardDetailsQuery(cardMarking: string): string {
   return `<query><card_marking>${marking}</card_marking><etickets>1</etickets><accumulative>1</accumulative></query>`;
 }
 
+export function buildVirtualSwipeQuery(cardMarking: string, gameId: string): string {
+  const marking = escapeXml(cardMarking);
+  const game = escapeXml(gameId);
+  return `<virtual_swipe><card_marking>${marking}</card_marking><game_id>${game}</game_id></virtual_swipe>`;
+}
+
 export function buildCardHistoryQuery(cardMarking: string, pageRecords: HistoryPageSize = 50): string {
   if (!HISTORY_PAGE_SIZES.includes(pageRecords)) {
     throw new Error("page_records must be 10, 25, 50, or 100");

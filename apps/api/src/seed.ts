@@ -167,8 +167,8 @@ export async function seed(): Promise<void> {
       `INSERT INTO merge_cards_history (
          device_id, employee_id, source_card, destination_card, transferred_cash, transferred_tickets, status, created_at
        ) VALUES
-       ($1, $2, '00123456', '00987654', 12.50, 140, 'SUCCESS', now() - interval '2 hours'),
-       ($1, $2, '00111111', '00987654', 4.00, 20, 'SUCCESS', now() - interval '1 day')`,
+       ($1, $2, '0511180352', '0511180352', 12.50, 140, 'SUCCESS', now() - interval '2 hours'),
+       ($1, $2, '0511180352', '0511180352', 4.00, 20, 'SUCCESS', now() - interval '1 day')`,
       [front.rows[0]?.id ?? null, alex.rows[0]?.id ?? null],
     );
   }
