@@ -28,7 +28,7 @@ Attendant screens are designed for **iPad 10th generation in landscape** (about 
 - Scan or type a card, quantity capped at 10 in the UI and API
 - Mocked Embed `virtual_swipe` charges only (`EMBED_MOCK=true`). A real Embed host is never called for charges
 - Full-history logging of `ride_sessions`, `ride_admissions`, and `swipe_results`
-- Admission inactivity timeout and a 2-minute ride timer
+- Admission timers stay hidden. After 2 minutes with no button press, the admission screen returns to the main screen.
 - Card numbers stay `TEXT`. No waivers. No refunds or merges
 
 Phase 2 does **not** refund, adjust, add plays, merge cards, or send live Embed charges.
