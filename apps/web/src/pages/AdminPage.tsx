@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { api, isManager, type Device } from "../api";
+import { api, isManager, setDeviceAssignedByAdmin, type Device } from "../api";
 import { useAuth } from "../auth";
 
 export function AdminPage() {
@@ -32,8 +32,9 @@ export function AdminPage() {
     setStatus("Saving…");
     try {
       const result = await api.updateDevice(form.id, form);
+      setDeviceAssignedByAdmin(true);
       await refreshDevices();
-      selectDevice(result.device);
+      selectDevice(result.device, true);
       setStatus("Device settings saved.");
     } catch (err) {
       setStatus(err instanceof Error ? err.message : "Save failed");
@@ -65,7 +66,7 @@ export function AdminPage() {
               onChange={(event) => {
                 const next = devices.find((item) => item.id === event.target.value) ?? null;
                 if (next) {
-                  selectDevice(next);
+                  selectDevice(next, true);
                   setForm(next);
                 }
               }}

@@ -19,6 +19,7 @@ Attendant screens are designed for **iPad 10th generation in landscape** (about 
 - FileMaker XML sync for employees, shifts/breaks, rides/games, and ride rules
 - Read-only Embed lookups: card details and history
 - iPad UI: keypad login, Rides/Arcade hub, card lookup, shifts viewer, admin/device settings
+- Attendant login defaults to Front Counter (`192.168.1.99`). Bar, Mini Golf, and other device choices are admin-only.
 
 Phase 1 does **not** charge cards, refund, adjust, add plays, or merge cards.
 

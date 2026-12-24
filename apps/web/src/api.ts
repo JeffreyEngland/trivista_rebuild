@@ -20,6 +20,7 @@ export type Device = {
 
 const TOKEN_KEY = "neb.session";
 const DEVICE_KEY = "neb.deviceId";
+const DEVICE_ADMIN_KEY = "neb.deviceAssignedByAdmin";
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -37,6 +38,15 @@ export function getStoredDeviceId(): string | null {
 export function setStoredDeviceId(id: string | null) {
   if (id) localStorage.setItem(DEVICE_KEY, id);
   else localStorage.removeItem(DEVICE_KEY);
+}
+
+export function isDeviceAssignedByAdmin(): boolean {
+  return localStorage.getItem(DEVICE_ADMIN_KEY) === "1";
+}
+
+export function setDeviceAssignedByAdmin(assigned: boolean) {
+  if (assigned) localStorage.setItem(DEVICE_ADMIN_KEY, "1");
+  else localStorage.removeItem(DEVICE_ADMIN_KEY);
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

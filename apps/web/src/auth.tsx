@@ -1,5 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, getStoredDeviceId, getToken, setStoredDeviceId, setToken, type Device, type Employee } from "./api";
+import {
+  api,
+  getStoredDeviceId,
+  getToken,
+  isDeviceAssignedByAdmin,
+  setDeviceAssignedByAdmin,
+  setStoredDeviceId,
+  setToken,
+  type Device,
+  type Employee,
+} from "./api";
+import { resolveAttendantDevice } from "./lib/defaultDevice";
 
 type AuthState = {
   ready: boolean;
@@ -8,7 +19,7 @@ type AuthState = {
   devices: Device[];
   login: (pin: string) => Promise<void>;
   logout: () => Promise<void>;
-  selectDevice: (device: Device) => void;
+  selectDevice: (device: Device, assignedByAdmin?: boolean) => void;
   refreshDevices: () => Promise<void>;
 };
 
@@ -23,8 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function refreshDevices() {
     const result = await api.devices();
     setDevices(result.devices);
-    const stored = getStoredDeviceId();
-    const match = result.devices.find((item) => item.id === stored) ?? result.devices[0] ?? null;
+    const match = resolveAttendantDevice(result.devices, getStoredDeviceId(), isDeviceAssignedByAdmin());
     setDevice(match);
     if (match) setStoredDeviceId(match.id);
   }
@@ -53,9 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       device,
       devices,
       refreshDevices,
-      selectDevice(next) {
+      selectDevice(next, assignedByAdmin = false) {
         setDevice(next);
         setStoredDeviceId(next.id);
+        if (assignedByAdmin) setDeviceAssignedByAdmin(true);
       },
       async login(pin: string) {
         const result = await api.login(pin, device?.id ?? null);

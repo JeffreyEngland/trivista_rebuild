@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "del"];
 
 export function LoginPage() {
-  const { employee, ready, devices, device, selectDevice, login } = useAuth();
+  const { employee, ready, device, login } = useAuth();
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,22 +48,13 @@ export function LoginPage() {
       <section className="flex flex-col justify-center gap-4 border-r border-white/15 p-6">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gold">Attractions</p>
         <h1 className="text-4xl font-bold leading-tight">NEB&apos;s Fun World</h1>
-        <p className="text-lg text-white/80">Choose this iPad, then enter your 4-digit PIN.</p>
-        <div className="grid gap-3">
-          {devices.map((item) => (
-            <button
-              key={item.id}
-              className={`min-h-16 rounded-2xl px-4 text-left text-xl font-semibold ${
-                device?.id === item.id ? "bg-gold text-ink" : "bg-panel text-white"
-              }`}
-              onClick={() => selectDevice(item)}
-            >
-              {item.location}
-              <span className="mt-1 block text-base font-medium opacity-80">
-                {item.name} · {item.mode} · {item.embed_ip}
-              </span>
-            </button>
-          ))}
+        <p className="text-lg text-white/80">Enter your 4-digit PIN.</p>
+        <div className="rounded-2xl bg-panel px-4 py-4">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-gold">This iPad</p>
+          <p className="mt-2 text-2xl font-bold">{device?.location ?? "Front Counter"}</p>
+          <p className="mt-1 text-lg text-white/80">
+            {device?.name ?? "Front Counter iPad"} · Embed {device?.embed_ip ?? "192.168.1.99"}
+          </p>
         </div>
       </section>
       <section className="flex flex-col items-center justify-center gap-5 p-6">
