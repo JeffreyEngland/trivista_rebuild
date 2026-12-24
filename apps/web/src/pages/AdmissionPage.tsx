@@ -207,7 +207,7 @@ export function AdmissionPage() {
 
   return (
     <div
-      className="fm-screen grid min-h-dvh grid-rows-[auto_auto_1fr_auto] bg-white text-black"
+      className="fm-screen grid min-h-dvh grid-rows-[auto_1fr_auto] bg-white text-black"
       onClickCapture={(event) => {
         if ((event.target as HTMLElement | null)?.closest("button")) noteButtonPress();
       }}
@@ -234,10 +234,6 @@ export function AdmissionPage() {
           </button>
         </div>
       </header>
-
-      <div className="flex min-h-[52px] items-center justify-end border-b border-[#d7d7d7] px-4 text-[18px] font-light">
-        <span>{payload?.admissionsReceived ?? 0} Admissions Received</span>
-      </div>
 
       <div className="grid min-h-0 grid-cols-[1.2fr_0.8fr]">
         <section className="flex min-h-0 flex-col border-r border-[#cfcfcf]">
@@ -273,7 +269,10 @@ export function AdmissionPage() {
         </section>
 
         <section className="flex min-h-0 flex-col">
-          <div className="bg-[#4d4d4d] px-4 py-2 text-[20px] font-light text-white">Admissions/Swipes</div>
+          <div className="flex items-center justify-between gap-3 bg-[#4d4d4d] px-4 py-2 text-[20px] font-light text-white">
+            <span>Admissions/Swipes</span>
+            <span className="text-right text-white">{payload?.admissionsReceived ?? 0} Admissions Received</span>
+          </div>
           <div className="min-h-0 flex-1 overflow-auto">
             {(selected?.swipes ?? []).map((swipe, index) => (
               <div
